@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MinerU 输出文件说明</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --background: light-dark(#ffffff, #0d1117);
+  --foreground: light-dark(#1f2328, #e6edf3);
+  --muted: light-dark(#f5f5f7, #21262d);
+  --muted-foreground: light-dark(#656d76, #8b949e);
+  --border: light-dark(#e4e6ea, #30363d);
+  --primary: light-dark(#1f2328, #e6edf3);
+  --primary-foreground: light-dark(#ffffff, #0d1117);
+  --accent: light-dark(#ddf4ff, #1f3a5f);
+  --accent-foreground: light-dark(#0969da, #79c0ff);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 32px 20px;
+  background: var(--background); color: var(--foreground);
+  font-family: -apple-system, "Segoe UI", "Microsoft YaHei", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 14px; line-height: 1.6;
+  display: flex; justify-content: center;
+}
+#mineru-output-guide { max-width: 920px; width: 100%; line-height: 1.6; }
+#mineru-output-guide h1 { font-size: 18px; font-weight: 500; margin: 0 0 6px; }
+#mineru-output-guide h2 { font-size: 16px; font-weight: 500; margin: 28px 0 10px; }
+#mineru-output-guide p { margin: 8px 0; }
+#mineru-output-guide code {
+  background: var(--muted); color: var(--foreground);
+  border-radius: 5px; padding: 1px 6px; font-size: 12.5px;
+  font-family: ui-monospace, Consolas, "Cascadia Code", monospace;
+}
+#mineru-output-guide pre {
+  background: var(--muted); color: var(--foreground);
+  border-radius: 8px; padding: 10px 14px; overflow-x: auto;
+  font-size: 12px; line-height: 1.5;
+}
+#mineru-output-guide pre code { background: transparent; padding: 0; font-size: 12px; }
+#mineru-output-guide .text-muted { color: var(--muted-foreground); }
+#mineru-output-guide .text-small { font-size: 12px; }
+#mineru-output-guide .table { width: 100%; border-collapse: collapse; margin: 10px 0 4px; }
+#mineru-output-guide .table th, #mineru-output-guide .table td {
+  text-align: left; padding: 8px 10px;
+  border-bottom: 1px solid var(--border); vertical-align: top;
+}
+#mineru-output-guide .table thead th { font-weight: 500; border-bottom: 2px solid var(--border); }
+#mineru-output-guide .table.table-sm th, #mineru-output-guide .table.table-sm td { padding: 6px 10px; }
+#mineru-output-guide .table-responsive { overflow-x: auto; }
+#mineru-output-guide .nav.nav-pills {
+  display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 14px;
+}
+#mineru-output-guide .nav-link {
+  background: transparent; color: var(--muted-foreground);
+  border: 1px solid var(--border); border-radius: 999px;
+  padding: 6px 16px; cursor: pointer; font-size: 13.5px;
+  font-family: inherit;
+}
+#mineru-output-guide .nav-link.active {
+  background: var(--muted); color: var(--foreground); font-weight: 500;
+}
+#mineru-output-guide .viz-badge {
+  display: inline-block; background: var(--accent); color: var(--accent-foreground);
+  border-radius: 999px; padding: 2px 10px; font-size: 12px; margin: 0 2px;
+}
+#mineru-output-guide .pipeline {
+  display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px;
+  margin: 12px 0 4px;
+}
+#mineru-output-guide .stage {
+  background: var(--muted); color: var(--muted-foreground);
+  border-radius: 8px; padding: 6px 12px; text-align: center;
+  font-size: 13px; display: flex; flex-direction: column; justify-content: center;
+}
+#mineru-output-guide .stage small { opacity: .75; }
+#mineru-output-guide .stage-out { background: var(--primary); color: var(--primary-foreground); }
+#mineru-output-guide .arr { align-self: center; color: var(--muted-foreground); }
+#mineru-output-guide hr { border: none; border-top: 1px solid var(--border); margin: 26px 0; }
+</style>
+</head>
+<body>
+<div id="mineru-output-guide">
+  <h1>MinerU 输出文件说明</h1>
+  <p class="text-muted">基于本项目解析 <code>Qwen3-tech_report.pdf</code>（11 页）的真实输出：解析模式 <code>txt</code>，引擎 magic-pdf <code>1.3.12</code>，GPU（RTX 5060）。</p>
+
+  <div class="pipeline" aria-label="处理流程">
+    <span class="stage">PDF 输入</span><span class="arr">→</span>
+    <span class="stage">类型分类<br><small>文本型 / OCR 型</small></span><span class="arr">→</span>
+    <span class="stage">模型推理<br><small>Layout · MFD · MFR · OCR · Table</small></span><span class="arr">→</span>
+    <span class="stage">阅读顺序 + 组装<br><small>layoutreader + 后处理</small></span><span class="arr">→</span>
+    <span class="stage stage-out">6 类输出</span>
+  </div>
+
+  <h2>output/ 里每个文件由什么生成</h2>
+  <table class="table">
+    <thead><tr><th>输出文件</th><th>生成者</th><th>内容</th></tr></thead>
+    <tbody>
+      <tr><td><code>Qwen3-tech_report.md</code></td><td>全部模型 + 后处理</td><td>最终 Markdown：文本来自 PDF 内嵌文字（OCR 模式下则来自 paddleocr），公式由 MFR 转 LaTeX，表格 HTML 由 rapid_table 识别，段落顺序由 layoutreader 排定</td></tr>
+      <tr><td><code>*_content_list.json</code></td><td>后处理组装</td><td>面向使用的内容列表（78 项），详见下方</td></tr>
+      <tr><td><code>*_middle.json</code></td><td>后处理</td><td>全量中间数据（块 / span / bbox / 页面详情），详见下方</td></tr>
+      <tr><td><code>*_model.pdf</code></td><td><code>draw_model()</code>：全部类别的原始检测框</td><td>模型原始 bbox 叠画在原页面上，按类别着色（颜色表见下）</td></tr>
+      <tr><td><code>*_layout.pdf</code></td><td><code>draw_layout()</code>：版面区域按类别着色</td><td>标题 / 正文 / 表格 / 图片 / 图注等区域框，每类一种颜色</td></tr>
+      <tr><td><code>*_spans.pdf</code></td><td><code>draw_span()</code>：span 级 bbox</td><td>最小文本单元（span）的检测框，含行内公式框</td></tr>
+      <tr><td><code>images/</code>（13 张）</td><td>PyMuPDF 提取 + 各识别模型裁剪</td><td>PDF 内嵌图片，以及送入识别模型的表格 / 公式裁剪截图</td></tr>
+    </tbody>
+  </table>
+
+  <p class="text-small text-muted"><code>_model.pdf</code> 的类别颜色（源自 magic-pdf 源码 <code>draw_bbox.py</code>）：</p>
+  <p style="margin:4px 0 10px; line-height:2.1;">
+    <span style="background:rgb(153,0,76);color:#fff;padding:2px 8px;border-radius:4px;">文本（玫红）</span>
+    <span style="background:rgb(0,255,0);color:#000;padding:2px 8px;border-radius:4px;">独立公式（绿）</span>
+    <span style="background:rgb(102,102,255);color:#fff;padding:2px 8px;border-radius:4px;">标题（蓝紫）</span>
+    <span style="background:rgb(204,204,0);color:#000;padding:2px 8px;border-radius:4px;">表格主体（暗黄）</span>
+    <span style="background:rgb(153,255,51);color:#000;padding:2px 8px;border-radius:4px;">图片主体（黄绿）</span>
+    <span style="background:rgb(255,178,102);color:#000;padding:2px 8px;border-radius:4px;">图片脚注（橙）</span>
+    <span style="background:rgb(158,158,158);color:#fff;padding:2px 8px;border-radius:4px;">页眉页脚（灰）</span>
+  </p>
+
+  <h2>_model.pdf 与 _layout.pdf 的本质区别</h2>
+  <p>两者画的是流水线上<b>不同阶段</b>的产物：<code>_model.pdf</code> = 模型"看到了什么"（推理原始输出，未过滤）；<code>_layout.pdf</code> = 后处理"认可了什么"（过滤、合并、丢弃、排序后的最终版面）。两图框的出入恰好就是后处理逻辑干了什么。</p>
+  <table class="table">
+    <thead><tr><th>维度</th><th>_model.pdf（draw_model_bbox）</th><th>_layout.pdf（draw_layout_bbox）</th></tr></thead>
+    <tbody>
+      <tr><td>数据来源</td><td><code>model_list</code>：每页 <code>layout_dets</code> 扁平检测框</td><td><code>pdf_info</code>：<code>para_blocks</code> + <code>discarded_blocks</code></td></tr>
+      <tr><td>结构</td><td>扁平的一堆框，按 <code>category_id</code> 着色</td><td>段落合并后的块，且嵌套（Table 块内含 Body / Caption / Footnote 子块）</td></tr>
+      <tr><td>低置信度框</td><td>有（模型检出就画）</td><td>无（已被置信度阈值滤掉）</td></tr>
+      <tr><td>表格 / 图片归属</td><td>Caption、Footnote、Body 是互不相干的独立框</td><td>Caption / Footnote 已归入所属的 Table / Image 块</td></tr>
+      <tr><td>页眉页脚</td><td>Abandon 类（灰色）</td><td>discarded_blocks（灰色）</td></tr>
+      <tr><td>类型</td><td>模型的 10 个扁平类别</td><td>后处理语义类型，多出 List、Index 等</td></tr>
+    </tbody>
+  </table>
+  <p class="text-small text-muted">实用判断：检测框对不对（漏检 / 误检 / 置信度低）看 <code>_model.pdf</code>；版面切分对不对（块归属、跨栏合并、页眉页脚去除）看 <code>_layout.pdf</code>。</p>
+
+  <h2>背后的 6 个模型</h2>
+  <table class="table">
+    <thead><tr><th>模型</th><th>位置（modelscope_models/）</th><th>作用</th><th>贡献到</th></tr></thead>
+    <tbody>
+      <tr><td><code>doclayout_yolo</code></td><td><code>models/Layout/YOLO/</code></td><td>版面区域检测：标题 / 正文 / 表格 / 图片 / 图注 / 公式区 / 页眉页脚</td><td>layout.pdf；决定内容分类与丢弃（页眉页脚进 discarded_blocks）</td></tr>
+      <tr><td><code>yolo_v8_mfd</code></td><td><code>models/MFD/YOLO/</code></td><td>公式检测（MFD）：找出行内 / 独立公式的 bbox</td><td>model.pdf；裁剪出的公式图送 MFR 识别</td></tr>
+      <tr><td><code>unimernet_small</code></td><td><code>models/MFR/unimernet_hf_small_2503/</code></td><td>公式识别（MFR）：公式图片 → LaTeX</td><td>md 中的公式、JSON 中的公式内容</td></tr>
+      <tr><td><code>paddleocr_torch</code></td><td><code>models/OCR/paddleocr_torch/</code></td><td>文字检测（PP-OCRv3 det）与识别（PP-OCRv4/v5 rec），仅 OCR 型 / 公式图内文字用到</td><td>文本 span → md 正文、JSON 的 text 项</td></tr>
+      <tr><td><code>rapid_table</code></td><td>magic-pdf 内置</td><td>表格结构识别（slanet_plus 子模型）：表格截图 → HTML</td><td>md 中的表格、JSON 的 <code>table_body</code></td></tr>
+      <tr><td><code>layoutreader</code></td><td><code>modelscope_models/</code> 根目录</td><td>阅读顺序模型：跨栏 / 双栏时排定段落先后</td><td>md 与 JSON 中内容的顺序</td></tr>
+    </tbody>
+  </table>
+
+  <h2>两个 JSON 分别是什么</h2>
+  <div class="nav nav-pills" role="tablist" aria-label="JSON 文件">
+    <button class="nav-link active" id="tab-cl" role="tab" type="button" aria-controls="panel-cl" aria-selected="true">content_list.json</button>
+    <button class="nav-link" id="tab-md" role="tab" type="button" aria-controls="panel-md" aria-selected="false">middle.json</button>
+  </div>
+
+  <div id="panel-cl" role="tabpanel" aria-labelledby="tab-cl">
+    <p><b>面向使用者的最终内容列表</b>——按阅读顺序排列的平铺数组，直接服务于下游（构建文档、喂 RAG 等）。干净、无坐标、无模型细节。</p>
+    <p>本项目 78 项：
+      <span class="viz-badge">text × 65</span>
+      <span class="viz-badge">table × 9</span>
+      <span class="viz-badge">image × 4</span>
+    </p>
+    <table class="table table-sm">
+      <thead><tr><th>type</th><th>字段</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td><code>text</code></td><td><code>text</code>、<code>text_level</code>、<code>page_idx</code></td><td>正文或标题；<code>text_level</code> 仅标题有（1 = 一级标题），行内公式以 LaTeX 混在 text 里</td></tr>
+        <tr><td><code>image</code></td><td><code>img_path</code>、<code>img_caption[]</code>、<code>img_footnote[]</code>、<code>page_idx</code></td><td>图片，<code>img_path</code> 指向 <code>images/</code></td></tr>
+        <tr><td><code>table</code></td><td><code>img_path</code>、<code>table_body</code>、<code>table_caption[]</code>、<code>table_footnote[]</code>、<code>page_idx</code></td><td>表格截图 + 识别出的 HTML 表格</td></tr>
+        <tr><td><code>equation</code></td><td><code>text</code>、<code>text_format: "latex"</code>、<code>page_idx</code></td><td>独立公式块（本文档无独立公式，未出现）</td></tr>
+      </tbody>
+    </table>
+    <p class="text-small text-muted">真实示例（标题与表格项）：</p>
+    <pre><code>{
+  "type": "text",
+  "text": "Qwen3： 思深， 行速",
+  "text_level": 1,
+  "page_idx": 0
+}
+{
+  "type": "table",
+  "img_path": "images/32b6c339…jpg",
+  "table_body": "&lt;html&gt;&lt;body&gt;&lt;table&gt;…&lt;/table&gt;&lt;/body&gt;&lt;/html&gt;",
+  "table_caption": [],
+  "table_footnote": [],
+  "page_idx": 0
+}</code></pre>
+  </div>
+
+  <div id="panel-md" role="tabpanel" aria-labelledby="tab-md" hidden>
+    <p><b>中间处理数据</b>——保存模型推理与最终组装之间的全部中间状态，用于调试和二次开发（约 1.26MB，是 content_list 的 40 倍）。顶层键：</p>
+    <table class="table table-sm">
+      <thead><tr><th>顶层键</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td><code>pdf_info</code></td><td>每页的完整详情（本项目 11 页）</td></tr>
+        <tr><td><code>_parse_type</code></td><td>解析模式，本次为 <code>txt</code>（OCR 型 PDF 时为 <code>ocr</code>）</td></tr>
+        <tr><td><code>_version_name</code></td><td>引擎版本 <code>1.3.12</code></td></tr>
+      </tbody>
+    </table>
+    <p>每页的关键字段：</p>
+    <table class="table table-sm">
+      <thead><tr><th>字段</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td><code>preproc_blocks</code></td><td>预处理后的块：类型 / bbox / 行 / span</td></tr>
+        <tr><td><code>layout_bboxes</code></td><td>版面全局区域框（Layout 检测结果）</td></tr>
+        <tr><td><code>images</code> / <code>tables</code> / <code>interline_equations</code></td><td>该页的图片、表格、独立公式信息</td></tr>
+        <tr><td><code>discarded_blocks</code></td><td>被丢弃的块（页眉页脚等）</td></tr>
+        <tr><td><code>need_drop</code> / <code>drop_reason</code></td><td>页面是否整体丢弃及原因</td></tr>
+        <tr><td><code>para_blocks</code></td><td>段落合并 + 阅读顺序排定后的块</td></tr>
+        <tr><td><code>page_size</code> / <code>page_idx</code> / <code>_layout_tree</code></td><td>页面尺寸、页码、版面树</td></tr>
+      </tbody>
+    </table>
+    <p class="text-small text-muted">块是三层结构 block → lines → spans，span 是最小单元（内容 + 坐标 + 置信度）。真实示例（一个标题块）：</p>
+    <pre><code>{
+  "type": "title",
+  "bbox": [40, 124, 305, 157],
+  "lines": [{
+    "bbox": [41, 123, 305, 159],
+    "spans": [
+      { "bbox": [41, 126, 149, 159], "score": 1.0,
+        "content": "Qwen3：", "type": "text" },
+      { "bbox": [165, 123, 231, 159], "score": 1.0,
+        "content": "思深，", "type": "text" }
+    ]
+  }],
+  "index": 0
+}</code></pre>
+  </div>
+
+  <h2>做 RAG 怎么用</h2>
+  <p>content_list 的表格项已包含识别好的 HTML（<code>table_body</code>），<b>无需再转换</b>，img_path 只是附带的截图。三种方式的对比：</p>
+  <table class="table">
+    <thead><tr><th>方案</th><th>优点</th><th>问题</th></tr></thead>
+    <tbody>
+      <tr><td>content_list 按项分块（推荐）</td><td>每项自带 <code>type</code> + <code>page_idx</code>，天然是切好的块，表格 / 公式不会被切断；<code>text_level</code> 可做标题层级（父子块检索）</td><td>需十几行解析代码</td></tr>
+      <tr><td>对 md 分块</td><td>零成本</td><td>内嵌 HTML 表格容易被通用 markdown 分块器切断或当纯文本处理；<code>$$…$$</code> 公式是 embedding 噪音</td></tr>
+      <tr><td>middle.json 直接喂</td><td>信息最全</td><td>坐标、置信度、树结构全是 embedding 噪音，会污染向量</td></tr>
+    </tbody>
+  </table>
+  <p><b>推荐做法</b>：</p>
+  <ul>
+    <li><code>text</code> 项：按 <code>text_level</code> 组装标题层级，构造父子块，利于层级检索</li>
+    <li><code>table</code> 项：把 <code>table_body</code>（HTML 或转 markdown 表格）作为独立一块，拼接 <code>table_caption</code></li>
+    <li><code>image</code> 项：用 <code>img_caption</code> 做文本块（无 caption 可跳过）</li>
+    <li>每块 metadata 存 <code>page_idx</code>，回答时引用页码</li>
+    <li><code>middle.json</code> 留作溯源：回答后用其中的 bbox 在原页上高亮定位，回答"这个结论在原文哪里"</li>
+  </ul>
+
+  <hr>
+  <p><b>一句话总结</b>：<code>content_list.json</code> 是"成品清单"——拿去就能用；<code>middle.json</code> 是"车间记录"——坐标、置信度、丢弃原因全都在，出了问题查它。</p>
+</div>
+
+<script>
+(function () {
+  var root = document.getElementById('mineru-output-guide');
+  var tabs = root.querySelectorAll('.nav-pills .nav-link');
+  var panels = root.querySelectorAll('[role="tabpanel"]');
+  tabs.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      tabs.forEach(function (b) {
+        var active = b === btn;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      panels.forEach(function (p) {
+        p.hidden = p.id !== btn.getAttribute('aria-controls');
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>
